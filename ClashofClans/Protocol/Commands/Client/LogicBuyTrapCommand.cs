@@ -1,58 +1,62 @@
-﻿using System.Numerics;
+using System.Collections.Generic;
+using System.Numerics;
+
 using ClashofClans.Files;
 using ClashofClans.Files.Logic;
 using ClashofClans.Logic;
+using ClashofClans.Logic.Home;
 using ClashofClans.Logic.Manager.Items.GameObjects;
 using ClashofClans.Utilities.Netty;
 
 namespace ClashofClans.Protocol.Commands.Client
 {
-    public class LogicBuyTrapCommand : LogicCommand
-    {
-        public LogicBuyTrapCommand(Device device, ByteBuffer buffer) : base(device, buffer)
-        {
-        }
+	public class LogicBuyTrapCommand : LogicCommand
+	{
 
-        public int BuildingData { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
+		private int _buildingData;
+		private int _x;
+		private int _y;
 
-        public override void Decode()
-        {
-            X = Reader.ReadInt();
-            Y = Reader.ReadInt();
+		public LogicBuyTrapCommand(Device device, ByteBuffer buffer) : base(device, buffer)
+		{
+		}
 
-            BuildingData = Reader.ReadInt();
+		public override void Decode()
+		{
+			_x = Reader.ReadInt();
+			_y = Reader.ReadInt();
 
-            base.Decode();
-        }
+			_buildingData = Reader.ReadInt();
 
-        public override void Execute()
-        {
-            var home = Device.Player.Home;
-            var traps = home.GameObjectManager.GetTraps();
+			base.Decode();
+		}
 
-            var data = Csv.Tables.Get(Csv.Files.Traps).GetDataWithId<Traps>(BuildingData);
-            var cost = data.BuildCost[0];
+		public override void Execute()
+		{
+			Home home = Device.Player.Home;
+			List<Trap> traps = home.GameObjectManager.GetTraps();
 
-            var trap = new Trap(home)
-            {
-                Position = new Vector2(X, Y),
-                Data = BuildingData,
-                Id = 500000000 + traps.Count
-            };
+			LogicTrapData data = Csv.Tables.Get(LogicDataType.TRAP).GetDataWithId<LogicTrapData>(_buildingData);
+			int cost = data.BuildCost[0];
 
-            if (home.UseResourceByName(trap.TrapData.BuildResource, cost))
-            {
-                trap.SetUpgradeLevel(-1);
-                trap.StartUpgrade();
+			Trap trap = new Trap(home)
+			{
+				Position = new Vector2(_x, _y),
+				Data = _buildingData,
+				Id = 500000000 + traps.Count
+			};
 
-                traps.Add(trap);
-            }
-            else
-            {
-                Device.Disconnect("Failed to buy building.");
-            }
-        }
-    }
+			if (home.UseResourceByName(trap.GetTrapData().BuildResource, cost))
+			{
+				trap.SetUpgradeLevel(-1);
+				trap.StartUpgrade();
+
+				traps.Add(trap);
+			}
+			else
+			{
+				Device.Disconnect("Failed to buy building.");
+			}
+		}
+	}
 }

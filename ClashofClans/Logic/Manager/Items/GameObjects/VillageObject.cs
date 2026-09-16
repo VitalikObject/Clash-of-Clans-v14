@@ -1,123 +1,127 @@
-﻿using System;
+using System;
+
 using ClashofClans.Extensions;
 using ClashofClans.Files;
 using ClashofClans.Files.Logic;
+
 using Newtonsoft.Json.Linq;
 
 namespace ClashofClans.Logic.Manager.Items.GameObjects
 {
-    public class VillageObject : GameObject
-    {
-        private int _upgradeLevel;
-        public int Data;
-        public int Id;
+	public class VillageObject : GameObject
+	{
+		private int _upgradeLevel;
+		public int Data;
+		public int Id;
 
-        public VillageObject(Home.Home home) : base(home)
-        {
-        }
 
-        public Timer ConstructionTimer { get; set; }
+		public Timer _buildTime;
 
-        public VillageObjects VillageObjectsData =>
-            Csv.Tables.Get(Csv.Files.VillageObjects).GetDataWithId<VillageObjects>(Data);
+		public VillageObject(Home.Home home) : base(home)
+		{
+		}
 
-        public void StartUpgrade()
-        {
-            if (ConstructionTimer != null) return;
-            var buildTime = VillageObjectsData.GetBuildTime(_upgradeLevel + 1);
 
-            // TODO: WORKER
+		public LogicVillageObjectData VillageObjectsData =>
+			Csv.Tables.Get(LogicDataType.VILLAGE_OBJECT).GetDataWithId<LogicVillageObjectData>(Data);
 
-            if (buildTime <= 0)
-            {
-                FinishConstruction();
-            }
-            else
-            {
-                ConstructionTimer = new Timer();
-                ConstructionTimer.StartTimer(Home.Time, buildTime);
-            }
-        }
+		public void StartUpgrade()
+		{
+			if (_buildTime != null) return;
+			int buildTime = VillageObjectsData.GetBuildTime(_upgradeLevel + 1);
 
-        public void SetUpgradeLevel(int upgradeLevel)
-        {
-            _upgradeLevel = upgradeLevel;
-        }
+			// TODO: WORKER
 
-        public int GetUpgradeLevel()
-        {
-            return _upgradeLevel;
-        }
+			if (buildTime <= 0)
+			{
+				FinishConstruction();
+			}
+			else
+			{
+				_buildTime = new Timer();
+				_buildTime.StartTimer(Home.Time, buildTime);
+			}
+		}
 
-        public void SpeedUpConstruction()
-        {
-            if (ConstructionTimer == null) return;
-            var cost = GamePlayUtil.GetSpeedUpCost(ConstructionTimer.GetRemainingSeconds(Home.Time));
+		public void SetUpgradeLevel(int upgradeLevel)
+		{
+			_upgradeLevel = upgradeLevel;
+		}
 
-            if (Home.UseDiamonds(cost))
-                FinishConstruction();
-            else
-                Logger.Log("Payment failed.", GetType(), Logger.ErrorLevel.Warning);
-        }
+		public int GetUpgradeLevel()
+		{
+			return _upgradeLevel;
+		}
 
-        public void FinishConstruction()
-        {
-            SetUpgradeLevel(_upgradeLevel + 1);
+		public void SpeedUpConstruction()
+		{
+			if (_buildTime == null) return;
+			int cost = GamePlayUtil.GetSpeedUpCost(_buildTime.GetRemainingSeconds(Home.Time));
 
-            // TODO: WORKER
-            Home.AddExpPoints((int) Math.Sqrt(VillageObjectsData.GetBuildTime(_upgradeLevel)));
-            ConstructionTimer = null;
-        }
+			if (Home.UseDiamonds(cost))
+				FinishConstruction();
+			else
+				Logger.Log("Payment failed.", GetType(), LogErrorType.WARNING);
+		}
 
-        public override void FastForward(int seconds)
-        {
-            ConstructionTimer?.FastForward(seconds);
+		public void FinishConstruction()
+		{
+			SetUpgradeLevel(_upgradeLevel + 1);
 
-            base.FastForward(seconds);
-        }
+			// TODO: WORKER
+			Home.AddExpPoints((int)Math.Sqrt(VillageObjectsData.GetBuildTime(_upgradeLevel)));
+			_buildTime = null;
+		}
 
-        public override void Tick()
-        {
-            if (ConstructionTimer != null)
-                if (ConstructionTimer.GetRemainingSeconds(Home.Time) <= 0)
-                    FinishConstruction();
+		public override void FastForward(int seconds)
+		{
+			_buildTime?.FastForward(seconds);
 
-            base.Tick();
-        }
+			base.FastForward(seconds);
+		}
 
-        public override void Load(JObject jObject)
-        {
-            base.Load(jObject);
+		public override void Tick()
+		{
+			if (_buildTime != null)
+				if (_buildTime.GetRemainingSeconds(Home.Time) <= 0)
+					FinishConstruction();
 
-            Data = jObject["data"].ToObject<int>();
-            SetUpgradeLevel(jObject["lvl"].ToObject<int>());
+			base.Tick();
+		}
 
-            if (jObject.ContainsKey("const_t"))
-            {
-                var constructionTime = jObject["const_t"].ToObject<int>();
-                if (constructionTime > -1)
-                {
-                    constructionTime = Math.Min(constructionTime, VillageObjectsData.GetBuildTime(_upgradeLevel + 1));
+		public override void Load(JObject jObject)
+		{
+			base.Load(jObject);
 
-                    ConstructionTimer = new Timer();
-                    ConstructionTimer.StartTimer(Home.Time, constructionTime);
-                    // TODO: WORKER
-                }
-            }
-        }
+			Data = jObject["data"].ToObject<int>();
+			SetUpgradeLevel(jObject["lvl"].ToObject<int>());
 
-        public override JObject Save()
-        {
-            var jObject = base.Save();
+			if (jObject.ContainsKey("const_t"))
+			{
+				int constructionTime = jObject["const_t"].ToObject<int>();
+				if (constructionTime > -1)
+				{
+					constructionTime = Math.Min(constructionTime, VillageObjectsData.GetBuildTime(_upgradeLevel + 1));
 
-            jObject.Add("data", Data);
-            jObject.Add("id", Id);
-            jObject.Add("lvl", _upgradeLevel);
+					_buildTime = new Timer();
+					_buildTime.StartTimer(Home.Time, constructionTime);
+					// TODO: WORKER
+				}
+			}
+		}
 
-            if (ConstructionTimer != null)
-                jObject.Add("const_t", ConstructionTimer.GetRemainingSeconds(Home.Time));
+		public override JObject Save()
+		{
+			JObject jObject = base.Save();
 
-            return jObject;
-        }
-    }
+			jObject.Add("data", Data);
+			jObject.Add("id", Id);
+			jObject.Add("lvl", _upgradeLevel);
+
+			if (_buildTime != null)
+				jObject.Add("const_t", _buildTime.GetRemainingSeconds(Home.Time));
+
+			return jObject;
+		}
+	}
 }

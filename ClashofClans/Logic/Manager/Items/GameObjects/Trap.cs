@@ -1,101 +1,104 @@
-﻿using System;
+using System;
+
 using ClashofClans.Files;
 using ClashofClans.Files.Logic;
+
 using Newtonsoft.Json.Linq;
 
 namespace ClashofClans.Logic.Manager.Items.GameObjects
 {
-    public class Trap : GameObject
-    {
-        private int _upgradeLevel;
-        public bool AttackMode;
-        public int Data;
-        public int Id;
-        public int Level;
-        public Timer ConstructionTimer { get; set; }
+	public class Trap : GameObject
+	{
+		private int _upgradeLevel;
+		private bool _attackMode;
 
-        public Trap(Home.Home home) : base(home)
-        {
-        }
+		public int Data { get; set; }
+		public int Id { get; set; }
+		public int Level { get; set; }
+		public Timer ConstructionTimer { get; set; }
 
-        public Traps TrapData => Csv.Tables.Get(Csv.Files.Traps).GetDataWithId<Traps>(Data);
+		public Trap(Home.Home home) : base(home)
+		{
+		}
 
-        public void StartUpgrade()
-        {
-            if (ConstructionTimer != null) return;
-            var buildTime = TrapData.GetBuildTime(_upgradeLevel + 1);
+		public LogicTrapData GetTrapData() => Csv.Tables.Get(LogicDataType.TRAP).GetDataWithId<LogicTrapData>(Data);
 
-            // TODO: WORKER
+		public void StartUpgrade()
+		{
+			if (ConstructionTimer != null) return;
+			int buildTime = GetTrapData().GetBuildTime(_upgradeLevel + 1);
 
-            if (buildTime <= 0)
-            {
-                FinishConstruction();
-            }
-            else
-            {
-                ConstructionTimer = new Timer();
-                ConstructionTimer.StartTimer(Home.Time, buildTime);
-            }
-        }
+			// TODO: WORKER
 
-        public int GetUpgradeLevel()
-        {
-            return _upgradeLevel;
-        }
+			if (buildTime <= 0)
+			{
+				FinishConstruction();
+			}
+			else
+			{
+				ConstructionTimer = new Timer();
+				ConstructionTimer.StartTimer(Home.Time, buildTime);
+			}
+		}
 
-        public void SetUpgradeLevel(int upgradeLevel)
-        {
-            _upgradeLevel = upgradeLevel;
-        }
+		public int GetUpgradeLevel()
+		{
+			return _upgradeLevel;
+		}
 
-        public void FinishConstruction()
-        {
-            SetUpgradeLevel(_upgradeLevel + 1);
+		public void SetUpgradeLevel(int upgradeLevel)
+		{
+			_upgradeLevel = upgradeLevel;
+		}
 
-            // TODO: WORKER
-            Home.AddExpPoints((int)Math.Sqrt(TrapData.GetBuildTime(_upgradeLevel)));
-            ConstructionTimer = null;
-        }
+		public void FinishConstruction()
+		{
+			SetUpgradeLevel(_upgradeLevel + 1);
 
-        public override void Load(JObject jObject)
-        {
-            base.Load(jObject);
+			// TODO: WORKER
+			Home.AddExpPoints((int)Math.Sqrt(GetTrapData().GetBuildTime(_upgradeLevel)));
+			ConstructionTimer = null;
+		}
 
-            Data = jObject["data"].ToObject<int>();
-            Level = jObject["lvl"].ToObject<int>();
+		public override void Load(JObject jObject)
+		{
+			base.Load(jObject);
 
-            if (jObject.ContainsKey("const_t"))
-            {
-                var constructionTime = jObject["const_t"].ToObject<int>();
-                if (constructionTime > -1)
-                {
-                    constructionTime = Math.Min(constructionTime, TrapData.GetBuildTime(_upgradeLevel + 1));
+			Data = jObject["data"].ToObject<int>();
+			Level = jObject["lvl"].ToObject<int>();
 
-                    ConstructionTimer = new Timer();
-                    ConstructionTimer.StartTimer(Home.Time, constructionTime);
-                    // TODO: WORKER
-                }
-            }
+			if (jObject.ContainsKey("const_t"))
+			{
+				int constructionTime = jObject["const_t"].ToObject<int>();
+				if (constructionTime > -1)
+				{
+					constructionTime = Math.Min(constructionTime, GetTrapData().GetBuildTime(_upgradeLevel + 1));
 
-            if (jObject.ContainsKey("attack_mode"))
-                AttackMode = jObject["attack_mode"].ToObject<bool>();
-        }
+					ConstructionTimer = new Timer();
+					ConstructionTimer.StartTimer(Home.Time, constructionTime);
+					// TODO: WORKER
+				}
+			}
 
-        public override JObject Save()
-        {
-            var jObject = base.Save();
+			if (jObject.ContainsKey("attack_mode"))
+				_attackMode = jObject["attack_mode"].ToObject<bool>();
+		}
 
-            jObject.Add("data", Data);
-            jObject.Add("id", Id);
-            jObject.Add("lvl", Level);
+		public override JObject Save()
+		{
+			JObject jObject = base.Save();
 
-            if (ConstructionTimer != null)
-                jObject.Add("const_t", ConstructionTimer.GetRemainingSeconds(Home.Time));
+			jObject.Add("data", Data);
+			jObject.Add("id", Id);
+			jObject.Add("lvl", Level);
 
-            if (AttackMode)
-                jObject.Add("attack_mode", true);
+			if (ConstructionTimer != null)
+				jObject.Add("const_t", ConstructionTimer.GetRemainingSeconds(Home.Time));
 
-            return jObject;
-        }
-    }
+			if (_attackMode)
+				jObject.Add("attack_mode", true);
+
+			return jObject;
+		}
+	}
 }

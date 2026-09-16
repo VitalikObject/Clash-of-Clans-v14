@@ -1,39 +1,40 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+
 using ClashofClans.Files.CsvHelpers;
 
 namespace ClashofClans.Files.CsvReader
 {
-    public class Gamefiles : IDisposable
-    {
-        private readonly List<DataTable> _dataTables = new List<DataTable>();
+	public class Gamefiles : IDisposable
+	{
+		private readonly List<DataTable> _dataTables = new List<DataTable>();
 
-        public Gamefiles()
-        {
-            if (Csv.Gamefiles.Count <= 0) return;
+		public Gamefiles()
+		{
+			if (Csv.Gamefiles.Count <= 0) return;
 
-            for (var i = 0; i < Csv.Gamefiles.Count; i++)
-                _dataTables.Add(new DataTable());
-        }
+			for (int i = 0; i < Csv.Gamefiles.Count; i++)
+				_dataTables.Add(new DataTable());
+		}
 
-        public void Dispose()
-        {
-            _dataTables.Clear();
-        }
+		public void Dispose()
+		{
+			_dataTables.Clear();
+		}
 
-        public DataTable Get(Csv.Files index)
-        {
-            return _dataTables[(int) index - 1];
-        }
+		public DataTable Get(LogicDataType index)
+		{
+			return _dataTables[(int)index - 1];
+		}
 
-        public DataTable Get(int index)
-        {
-            return _dataTables[index - 1];
-        }
+		public DataTable Get(int index)
+		{
+			return _dataTables[index - 1];
+		}
 
-        public void Initialize(Table table, Csv.Files index)
-        {
-            _dataTables[(int) index - 1] = new DataTable(table, index);
-        }
-    }
+		public void Initialize(Table table, LogicDataType index)
+		{
+			_dataTables[(int)index - 1] = new DataTable(table, index);
+		}
+	}
 }

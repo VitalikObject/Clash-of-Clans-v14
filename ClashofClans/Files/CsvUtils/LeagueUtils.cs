@@ -1,52 +1,52 @@
-﻿using ClashofClans.Files.Logic;
+using ClashofClans.Files.Logic;
 
 namespace ClashofClans.Files.CsvUtils
 {
-    public class LeagueUtils
-    {
-        private static int Data;
-        private static Leagues LeagueData => Csv.Tables.Get(Csv.Files.Leagues).GetDataWithId<Leagues>(Data);
-        public static int GetPlacementLimitLow(int league)
-        {
-            Data = 0;
-            int League = 0;
-            while (league != League)
-            {
-                if (!string.IsNullOrEmpty(LeagueData.Name))
-                    League++;
-                Data++;
-            }
+	public class LeagueUtils
+	{
+		private static int Data;
+		private static LogicLeagueData GetLeagueData() => Csv.Tables.Get(LogicDataType.LEAGUE).GetDataWithId<LogicLeagueData>(Data);
+		public static int GetPlacementLimitLow(int league)
+		{
+			Data = 0;
+			int League = 0;
+			while (league != League)
+			{
+				if (!string.IsNullOrEmpty(GetLeagueData().Name))
+					League++;
+				Data++;
+			}
 
-            return LeagueData.PlacementLimitLow;
-        }
+			return GetLeagueData().PlacementLimitLow;
+		}
 
-        public static int GetPlacementLimitHigh(int league)
-        {
-            Data = 0;
-            int League = 0;
-            while (league != League)
-            {
-                if (!string.IsNullOrEmpty(LeagueData.Name))
-                    League++;
-                Data++;
-            }
+		public static int GetPlacementLimitHigh(int league)
+		{
+			Data = 0;
+			int League = 0;
+			while (league != League)
+			{
+				if (!string.IsNullOrEmpty(GetLeagueData().Name))
+					League++;
+				Data++;
+			}
 
-            return LeagueData.PlacementLimitHigh;
-        }
+			return GetLeagueData().PlacementLimitHigh;
+		}
 
-        public static int GetLeagueByScore(int score)
-        {
-            Data = 0;
-            int League = 0;
+		public static int GetLeagueByScore(int score)
+		{
+			Data = 0;
+			int League = 0;
 
-            while (score > LeagueData.PlacementLimitLow && score > LeagueData.PlacementLimitHigh)
-            {
-                if (!string.IsNullOrEmpty(LeagueData.Name))
-                    League++;
-                Data++;
-            }
+			while (score > GetLeagueData().PlacementLimitLow && score > GetLeagueData().PlacementLimitHigh)
+			{
+				if (!string.IsNullOrEmpty(GetLeagueData().Name))
+					League++;
+				Data++;
+			}
 
-            return League;
-        }
-    }
+			return League;
+		}
+	}
 }
